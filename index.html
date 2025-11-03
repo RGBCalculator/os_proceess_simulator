@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduling Algorithm Visualizer</title>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+    <style>
+        /* CSS Variables for theming */
+        
+         :root {
+            --bg-color: #f0f2f5;
+            --panel-bg: #ffffff;
+            --text-primary: #1d2a35;
+            --text-secondary: #5c677d;
+            --primary-accent: #007bff;
+            --primary-hover: #0056b3;
+            --danger-color: #e74c3c;
+            --danger-hover: #c0392b;
+            --success-color: #2ecc71;
+            --border-color: #dee2e6;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+            --header-font: 'Poppins', sans-serif;
+            --body-font: 'Poppins', sans-serif;
+        }
+        /* General Body Styles */
+        
+        body {
+            font-family: var(--body-font);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Student Info Box */
+        
+        .student-info {
+            position: fixed;
+            /* Changed to fixed to stay in view */
+            top: 15px;
+            left: 15px;
+            background-color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(5px);
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            font-family: var(--header-font);
+            z-index: 1000;
+            border: 1px solid var(--border-color);
+        }
+        
+        .student-info p {
+            margin: 0;
+            padding: 2px 0;
+            font-size: 0.9em;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        /* Header Styling */
+        
+        header {
+            text-align: center;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+        }
+        
+        header h1 {
+            font-family: var(--header-font);
+            margin: 0;
+            font-size: 2.8em;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -1px;
+        }
+        
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+        }
+        /* Main Layout */
+        
+        main {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 25px;
+        }
+        
+        .sidebar,
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        /* Panel Styling */
+        
+        .panel {
+            background: var(--panel-bg);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 5px 15px var(--shadow-color);
+            transition: all 0.3s ease-in-out;
+        }
+        
+        h2,
+        h3 {
+            font-family: var(--header-font);
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--primary-accent);
+            padding-bottom: 10px;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        
+        select,
+        input[type="number"],
+        input[type="range"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-sizing: border-box;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            font-family: var(--body-font);
+        }
+        
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+        }
+        /* Button Styles */
+        
+        button {
+            background-color: var(--primary-accent);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            font-family: var(--header-font);
+            font-weight: 500;
+            width: 100%;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+        
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .process-input,
+        .algorithm-selector {
+            margin-bottom: 20px;
+        }
+        
+        #add-process {
+            background-color: var(--success-color);
+        }
+        
+        #add-process:hover {
+            background-color: #27ae60;
+            box-shadow: 0 4px 10px rgba(46, 204, 113, 0.2);
+        }
+        /* Process Table */
+        
+        .process-table-container {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th,
+        td {
+            text-align: center;
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+        }
+        
+        .delete-btn {
+            background-color: var(--danger-color);
+            padding: 5px 12px;
+            font-size: 0.9em;
+            width: auto;
+            margin: 0;
+        }
+        
+        .delete-btn:hover {
+            background-color: var(--danger-hover);
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        /* Simulation Controls */
+        
+        .simulation-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+        }
+        
+        .simulation-controls button {
+            margin-top: 0;
+        }
+        
+        canvas {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: #fcfcfd;
+            width: 100%;
+        }
+        /* Custom Range Slider */
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #e9ecef;
+            height: 8px;
+            border-radius: 4px;
+        }
+        
+        input[type="range"]::-moz-range-track {
+            background: #e9ecef;
+            height: 8px;
+            border-radius: 4px;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -6px;
+            background-color: var(--primary-accent);
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            border: none;
+            border-radius: 50%;
+            background-color: var(--primary-accent);
+            height: 20px;
+            width: 20px;
+        }
+        /* Results Panel */
+        
+        #statistics p {
+            font-size: 1.1em;
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-accent);
+        }
+        
+        #statistics span {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        #execution-log {
+            width: 100%;
+            height: 200px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'SF Mono', 'Consolas', monospace;
+            background: #212529;
+            color: #f8f9fa;
+            resize: vertical;
+            box-sizing: border-box;
+            line-height: 1.5;
+        }
+        
+        .export-options {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        /* Footer & Case Study */
+        
+        footer {
+            margin-top: 30px;
+            padding-top: 20px;
+        }
+        
+        .case-study-container {
+            background: linear-gradient(135deg, #eaf2f8, #e6f7ff);
+            border-left: 5px solid var(--primary-accent);
+        }
+        
+        .case-study-container h3 {
+            border-bottom-color: var(--primary-hover);
+        }
+        /* Responsive Design */
+        
+        @media (max-width: 1200px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="student-info">
+        <p><strong>MOHD MOINUDDIN</strong></p>
+        <p>23BCE0394</p>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>CPU Scheduling Visualizer</h1>
+            <p>An interactive tool to demystify process management concepts.</p>
+        </header>
+
+        <main>
+            <div class="sidebar">
+                <div class="panel">
+                    <h2><i class="fas fa-cogs"></i> Configuration</h2>
+                    <div class="algorithm-selector">
+                        <label for="algorithm">Choose Algorithm:</label>
+                        <select id="algorithm">
+                            <option value="fcfs">First Come First Serve (FCFS)</option>
+                            <option value="sjf">Shortest Job First (SJF)</option>
+                            <option value="rr">Round Robin (RR)</option>
+                            <option value="priority">Priority Scheduling</option>
+                        </select>
+                    </div>
+                    <div id="rr-options" class="hidden">
+                        <label for="time-quantum">Time Quantum:</label>
+                        <input type="number" id="time-quantum" value="2" min="1">
+                    </div>
+                    <div class="process-input">
+                        <h3>Add Process</h3>
+                        <label for="arrival-time">Arrival Time:</label>
+                        <input type="number" id="arrival-time" placeholder="e.g., 0" min="0">
+                        <label for="burst-time">Burst Time:</label>
+                        <input type="number" id="burst-time" placeholder="e.g., 5" min="1">
+                        <label for="priority">Priority:</label>
+                        <input type="number" id="priority" placeholder="Lower # is higher priority" min="0">
+                        <button id="add-process"><i class="fas fa-plus"></i> Add Process</button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3><i class="fas fa-list-ul"></i> Process List</h3>
+                    <div class="process-table-container">
+                        <table id="process-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Arrival</th>
+                                    <th>Burst</th>
+                                    <th>Prio</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div class="panel">
+                    <h2><i class="fas fa-play-circle"></i> Simulation</h2>
+                    <div class="simulation-controls">
+                        <button id="start-simulation"><i class="fas fa-play"></i> Start</button>
+                        <button id="pause-simulation" disabled><i class="fas fa-pause"></i> Pause</button>
+                        <button id="step-backward" disabled><i class="fas fa-step-backward"></i> Step</button>
+                        <button id="step-forward" disabled><i class="fas fa-step-forward"></i> Step</button>
+                        <button id="reset-simulation" style="background-color: var(--danger-color);"><i class="fas fa-sync-alt"></i> Reset</button>
+                    </div>
+                    <div class="animation-speed">
+                        <label for="speed-slider">Animation Speed:</label>
+                        <input type="range" id="speed-slider" min="1" max="10" value="5">
+                    </div>
+                </div>
+
+                <div class="panel visualization-area">
+                    <h3><i class="fas fa-desktop"></i> Visualization</h3>
+                    <canvas id="main-canvas" width="1200" height="300"></canvas>
+                    <canvas id="gantt-chart" width="1200" height="150"></canvas>
+                    <label for="timeline-scrubber">Timeline:</label>
+                    <input type="range" id="timeline-scrubber" min="0" max="100" value="0" disabled>
+                </div>
+
+                <div class="panel">
+                    <h2><i class="fas fa-chart-bar"></i> Results & Logs</h2>
+                    <div id="statistics">
+                        <p>Average Waiting Time: <span id="avg-waiting-time">0.00</span></p>
+                        <p>Average Turnaround Time: <span id="avg-turnaround-time">0.00</span></p>
+                    </div>
+                    <div class="export-options">
+                        <button id="export-screenshot"><i class="fas fa-camera"></i> Save Screenshot</button>
+                        <button id="export-logs"><i class="fas fa-file-code"></i> Export Logs (JSON)</button>
+                    </div>
+                    <h3>Execution Log</h3>
+                    <textarea id="execution-log" readonly></textarea>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <div id="case-study" class="panel case-study-container">
+                <h3><i class="fas fa-history"></i> Real-World Case Study: Round Robin in Time-Sharing Systems</h3>
+                <p>
+                    The <strong>Round Robin (RR)</strong> scheduling algorithm is a foundational technology for time-sharing operating systems, which revolutionized computing by allowing multiple users to interact with a single computer simultaneously.
+                    A prime example is the <strong>Compatible Time-Sharing System (CTSS)</strong>, developed at MIT in the early 1960s.
+                </p>
+                <p>
+                    In CTSS, RR was essential for providing responsive service. It works by giving each process a small, fixed time slice, or "quantum," of CPU time. If a process doesn't complete within its quantum, it's preempted and placed at the back of the ready queue
+                    to await its next turn. This rapid switching creates the illusion that each user has dedicated access to the machine, preventing any single process from monopolizing the CPU. The simplicity, fairness, and starvation-free nature of
+                    this approach made it a cornerstone of interactive computing.
+                </p>
+                <p>
+                    Today, the principles of Round Robin scheduling persist. Modern operating systems like Linux, macOS, and Windows employ more complex, multi-level feedback queue schedulers, but RR is often used within individual priority levels to ensure fairness and
+                    responsiveness among applications of similar importance.
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * @file algorithm.js
+         * @description Core logic for CPU scheduling algorithms. This version is designed for step-by-step simulation.
+         */
+        class Process {
+            constructor(id, arrivalTime, burstTime, priority = 0) {
+                this.id = id;
+                this.arrivalTime = arrivalTime;
+                this.burstTime = burstTime;
+                this.priority = priority;
+                this.remainingTime = burstTime;
+                this.startTime = -1;
+                this.completionTime = -1;
+                this.waitingTime = 0;
+                this.turnaroundTime = 0;
+                this.lastExecutionTime = arrivalTime;
+            }
+        }
+
+        class Scheduler {
+            static run(algorithm, processes, options) {
+                let history = [];
+                let time = 0;
+                let completed = 0;
+
+                let processQueue = JSON.parse(JSON.stringify(processes)).map(p => new Process(p.id, p.arrivalTime, p.burstTime, p.priority));
+                let readyQueue = [];
+                let ganttChart = [];
+                let activeProcess = null;
+
+                const recordState = () => {
+                    history.push({
+                        time,
+                        readyQueue: JSON.parse(JSON.stringify(readyQueue)),
+                        activeProcess: activeProcess ? activeProcess.id : null,
+                        processes: JSON.parse(JSON.stringify(processQueue)),
+                        ganttChart: JSON.parse(JSON.stringify(ganttChart)),
+                        completed: completed
+                    });
+                };
+
+                recordState();
+
+                while (completed < processQueue.length) {
+                    // Add newly arrived processes to the ready queue
+                    processQueue.forEach(p => {
+                        if (p.arrivalTime <= time && p.remainingTime > 0 && !readyQueue.find(rp => rp.id === p.id) && !activeProcess) {
+                            readyQueue.push(p);
+                        }
+                    });
+
+                    // Select next process based on the algorithm
+                    if (!activeProcess) {
+                        switch (algorithm) {
+                            case 'fcfs':
+                                readyQueue.sort((a, b) => a.arrivalTime - b.arrivalTime);
+                                break;
+                            case 'sjf':
+                                readyQueue.sort((a, b) => a.burstTime - b.burstTime);
+                                break;
+                            case 'rr': // Handled within the loop
+                                break;
+                            case 'priority':
+                                readyQueue.sort((a, b) => a.priority - b.priority);
+                                break;
+                        }
+                        if (readyQueue.length > 0) {
+                            activeProcess = readyQueue.shift();
+                            if (activeProcess.startTime === -1) {
+                                activeProcess.startTime = time;
+                            }
+                        }
+                    }
+
+                    // If no process is ready, advance time
+                    if (!activeProcess) {
+                        time++;
+                        if (ganttChart.length === 0 || ganttChart[ganttChart.length - 1].processId !== null) {
+                            ganttChart.push({
+                                processId: null,
+                                start: time - 1,
+                                end: time
+                            });
+                        } else {
+                            ganttChart[ganttChart.length - 1].end = time;
+                        }
+                        recordState();
+                        continue;
+                    }
+
+                    // Execute the process
+                    const startTime = time;
+                    let executionTime = 1;
+
+                    if (algorithm === 'rr') {
+                        executionTime = Math.min(activeProcess.remainingTime, options.timeQuantum, 1);
+                    } else if (algorithm === 'sjf' || algorithm === 'fcfs' || algorithm === 'priority') {
+                        executionTime = activeProcess.remainingTime;
+                    }
+
+                    for (let t = 0; t < executionTime; t++) {
+                        time++;
+                        activeProcess.remainingTime--;
+
+                        // Add to Gantt Chart
+                        if (ganttChart.length > 0 && ganttChart[ganttChart.length - 1].processId === activeProcess.id) {
+                            ganttChart[ganttChart.length - 1].end = time;
+                        } else {
+                            ganttChart.push({
+                                processId: activeProcess.id,
+                                start: time - 1,
+                                end: time
+                            });
+                        }
+
+                        // Update ready queue with new arrivals during this tick
+                        processQueue.forEach(p => {
+                            if (p.arrivalTime === time && p.remainingTime > 0 && p.id !== activeProcess.id) {
+                                readyQueue.push(p);
+                            }
+                        });
+
+                        recordState();
+                    }
+
+
+                    if (activeProcess.remainingTime === 0) {
+                        activeProcess.completionTime = time;
+                        activeProcess.turnaroundTime = activeProcess.completionTime - activeProcess.arrivalTime;
+                        activeProcess.waitingTime = activeProcess.turnaroundTime - activeProcess.burstTime;
+
+                        const originalProc = processQueue.find(p => p.id === activeProcess.id);
+                        Object.assign(originalProc, activeProcess);
+
+                        completed++;
+                        activeProcess = null;
+                    } else if (algorithm === 'rr') {
+                        readyQueue.push(activeProcess);
+                        activeProcess = null;
+                    } else {
+                        // For non-preemptive, it runs to completion
+                        activeProcess = null;
+                    }
+                }
+
+                return {
+                    history,
+                    processes: processQueue
+                };
+            }
+        }
+
+        /**
+         * @file animation.js
+         * @description Handles canvas-based animations.
+         */
+        class Visualizer {
+            constructor(mainCanvas, ganttCanvas, processes) {
+                this.mainCanvas = mainCanvas;
+                this.mainCtx = mainCanvas.getContext('2d');
+                this.ganttCanvas = ganttCanvas;
+                this.ganttCtx = ganttCanvas.getContext('2d');
+                this.processes = processes;
+                this.colors = ['#007bff', '#e74c3c', '#2ecc71', '#f1c40f', '#9b59b6', '#1abc9c', '#e67e22', '#d35400', '#2980b9', '#c0392b'];
+                this.processColors = {};
+                this.assignProcessColors();
+            }
+
+            assignProcessColors() {
+                this.processes.forEach((p, index) => {
+                    this.processColors[p.id] = this.colors[index % this.colors.length];
+                });
+            }
+
+            draw(state) {
+                this.mainCtx.clearRect(0, 0, this.mainCanvas.width, this.mainCanvas.height);
+                this.ganttCtx.clearRect(0, 0, this.ganttCanvas.width, this.ganttCanvas.height);
+
+                if (!state) return;
+
+                this.drawMainView(state);
+                this.drawGanttChart(state.ganttChart, state.time);
+            }
+
+            drawMainView(state) {
+                // Draw CPU
+                this.drawBox(this.mainCtx, 50, 80, 100, 100, 'CPU');
+                if (state.activeProcess) {
+                    const color = this.processColors[state.activeProcess];
+                    this.drawProcess(this.mainCtx, 60, 90, 80, 80, `P${state.activeProcess}`, color);
+                }
+
+                // Draw Ready Queue
+                this.drawBox(this.mainCtx, 200, 80, 950, 100, 'Ready Queue');
+                state.readyQueue.forEach((p, i) => {
+                    const color = this.processColors[p.id];
+                    this.drawProcess(this.mainCtx, 210 + i * 70, 90, 60, 80, `P${p.id}`, color);
+                });
+
+                // Draw Time
+                this.mainCtx.fillStyle = '#1d2a35';
+                this.mainCtx.font = "600 24px 'Poppins', sans-serif";
+                this.mainCtx.textAlign = 'right';
+                this.mainCtx.fillText(`Time: ${state.time}`, this.mainCanvas.width - 50, 50);
+            }
+
+            drawGanttChart(ganttData, totalTime) {
+                if (totalTime === 0) return;
+                const barHeight = 60;
+                const timeScale = this.ganttCanvas.width / Math.max(totalTime, 20);
+
+                ganttData.forEach(entry => {
+                    if (entry.processId !== null) {
+                        const x = entry.start * timeScale;
+                        const width = (entry.end - entry.start) * timeScale;
+                        const color = this.processColors[entry.processId];
+
+                        this.ganttCtx.fillStyle = color;
+                        this.drawRoundedRect(this.ganttCtx, x, 20, width, barHeight, 5);
+
+                        this.ganttCtx.fillStyle = '#fff';
+                        this.ganttCtx.textAlign = 'center';
+                        this.ganttCtx.font = "500 14px 'Poppins', sans-serif";
+                        if (width > 20) {
+                            this.ganttCtx.fillText(`P${entry.processId}`, x + width / 2, 58);
+                        }
+                    }
+                });
+
+                // Draw Time Markers
+                this.ganttCtx.fillStyle = '#5c677d';
+                this.ganttCtx.font = "400 12px 'Poppins', sans-serif";
+                for (let i = 0; i <= totalTime; i++) {
+                    if (i % (Math.ceil(totalTime / 40) + 1) === 0) {
+                        const x = i * timeScale;
+                        this.ganttCtx.fillText(i, x, 100);
+                        this.ganttCtx.fillRect(x, 85, 1, 10);
+                    }
+                }
+            }
+
+            drawBox(ctx, x, y, w, h, label) {
+                ctx.strokeStyle = '#dee2e6';
+                ctx.lineWidth = 2;
+                this.drawRoundedRect(ctx, x, y, w, h, 8, true);
+                ctx.fillStyle = '#1d2a35';
+                ctx.textAlign = 'center';
+                ctx.font = "500 16px 'Poppins', sans-serif";
+                ctx.fillText(label, x + w / 2, y - 10);
+            }
+
+            drawProcess(ctx, x, y, w, h, text, color) {
+                ctx.fillStyle = color;
+                this.drawRoundedRect(ctx, x, y, w, h, 8);
+                ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center';
+                ctx.font = "600 18px 'Poppins', sans-serif";
+                ctx.fillText(text, x + w / 2, y + h / 2 + 8);
+            }
+
+            drawRoundedRect(ctx, x, y, width, height, radius, stroke = false) {
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.lineTo(x + width - radius, y);
+                ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+                ctx.lineTo(x + width, y + height - radius);
+                ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                ctx.lineTo(x + radius, y + height);
+                ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+                ctx.lineTo(x, y + radius);
+                ctx.quadraticCurveTo(x, y, x + radius, y);
+                ctx.closePath();
+                if (stroke) ctx.stroke();
+                else ctx.fill();
+            }
+        }
+
+        /**
+         * @file app.js
+         * @description Main application logic.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const getEl = (id) => document.getElementById(id);
+
+            // UI Elements
+            const algorithmSelect = getEl('algorithm');
+            const timeQuantumInput = getEl('time-quantum');
+            const rrOptionsDiv = getEl('rr-options');
+            const addProcessBtn = getEl('add-process');
+            const processTableBody = document.querySelector('#process-table tbody');
+            const arrivalTimeInput = getEl('arrival-time');
+            const burstTimeInput = getEl('burst-time');
+            const priorityInput = getEl('priority');
+
+            const startBtn = getEl('start-simulation');
+            const pauseBtn = getEl('pause-simulation');
+            const resetBtn = getEl('reset-simulation');
+            const stepFwdBtn = getEl('step-forward');
+            const stepBackBtn = getEl('step-backward');
+            const speedSlider = getEl('speed-slider');
+
+            const mainCanvas = getEl('main-canvas');
+            const ganttCanvas = getEl('gantt-chart');
+            const avgWaitingTimeEl = getEl('avg-waiting-time');
+            const avgTurnaroundTimeEl = getEl('avg-turnaround-time');
+            const logTextArea = getEl('execution-log');
+            const timelineScrubber = getEl('timeline-scrubber');
+
+            const exportScreenshotBtn = getEl('export-screenshot');
+            const exportLogsBtn = getEl('export-logs');
+
+            let processes = [];
+            let processIdCounter = 1;
+            let visualizer = null;
+            let simulationInterval = null;
+            let simulationHistory = [];
+            let currentStep = 0;
+            let isPaused = true;
+            let animationSpeed = 200; // ms per step
+
+            // --- Initial State ---
+            addProcess(0, 5, 2);
+            addProcess(1, 3, 1);
+            addProcess(2, 8, 3);
+            addProcess(4, 2, 4);
+
+            // --- Event Listeners ---
+            algorithmSelect.addEventListener('change', () => {
+                rrOptionsDiv.classList.toggle('hidden', algorithmSelect.value !== 'rr');
+            });
+
+            addProcessBtn.addEventListener('click', () => {
+                addProcess(
+                    parseInt(arrivalTimeInput.value || 0),
+                    parseInt(burstTimeInput.value || 1),
+                    parseInt(priorityInput.value || 0)
+                );
+                clearInputs();
+            });
+
+            startBtn.addEventListener('click', runSimulation);
+            pauseBtn.addEventListener('click', togglePause);
+            resetBtn.addEventListener('click', resetSimulation);
+            stepFwdBtn.addEventListener('click', stepForward);
+            stepBackBtn.addEventListener('click', stepBackward);
+            speedSlider.addEventListener('input', (e) => {
+                animationSpeed = 1000 / e.target.value;
+                if (!isPaused) {
+                    clearInterval(simulationInterval);
+                    simulationInterval = setInterval(stepForward, animationSpeed);
+                }
+            });
+
+            timelineScrubber.addEventListener('input', (e) => {
+                currentStep = parseInt(e.target.value);
+                visualizer.draw(simulationHistory[currentStep]);
+            });
+
+            exportScreenshotBtn.addEventListener('click', exportScreenshot);
+            exportLogsBtn.addEventListener('click', exportLogs);
+
+            // --- UI Functions ---
+            function addProcess(arrival, burst, priority) {
+                if (isNaN(arrival) || isNaN(burst) || arrival < 0 || burst <= 0) {
+                    alert('Please enter valid Arrival and Burst times.');
+                    return;
+                }
+                const newProcess = {
+                    id: processIdCounter++,
+                    arrivalTime: arrival,
+                    burstTime: burst,
+                    priority: isNaN(priority) ? 0 : priority
+                };
+                processes.push(newProcess);
+                updateProcessTable();
+            }
+
+            function updateProcessTable() {
+                processTableBody.innerHTML = '';
+                processes.forEach(p => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${p.id}</td>
+                        <td>${p.arrivalTime}</td>
+                        <td>${p.burstTime}</td>
+                        <td>${p.priority}</td>
+                        <td><button class="delete-btn" data-id="${p.id}">&times;</button></td>
+                    `;
+                    processTableBody.appendChild(row);
+                });
+
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = parseInt(e.target.dataset.id);
+                        processes = processes.filter(p => p.id !== id);
+                        updateProcessTable();
+                    });
+                });
+            }
+
+            function clearInputs() {
+                arrivalTimeInput.value = '';
+                burstTimeInput.value = '';
+                priorityInput.value = '';
+            }
+
+            function logMessage(message) {
+                logTextArea.value += `[T=${simulationHistory[currentStep]?.time || 0}] ${message}\n`;
+                logTextArea.scrollTop = logTextArea.scrollHeight;
+            }
+
+            function setControlsState(running) {
+                startBtn.disabled = running;
+                addProcessBtn.disabled = running;
+                algorithmSelect.disabled = running;
+                pauseBtn.disabled = !running;
+                stepFwdBtn.disabled = !running;
+                stepBackBtn.disabled = !running;
+                timelineScrubber.disabled = !running;
+            }
+
+            // --- Simulation Control ---
+            function runSimulation() {
+                if (processes.length === 0) {
+                    alert('Add at least one process.');
+                    return;
+                }
+
+                logMessage(`Starting simulation with ${algorithmSelect.value.toUpperCase()}.`);
+                setControlsState(true);
+
+                const options = {
+                    timeQuantum: parseInt(timeQuantumInput.value)
+                };
+                const result = Scheduler.run(algorithmSelect.value, processes, options);
+                simulationHistory = result.history;
+
+                visualizer = new Visualizer(mainCanvas, ganttCanvas, processes);
+                timelineScrubber.max = simulationHistory.length - 1;
+
+                currentStep = 0;
+                visualizer.draw(simulationHistory[currentStep]);
+                isPaused = false;
+                pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+                simulationInterval = setInterval(stepForward, animationSpeed);
+            }
+
+            function togglePause() {
+                isPaused = !isPaused;
+                pauseBtn.innerHTML = isPaused ? '<i class="fas fa-play"></i> Play' : '<i class="fas fa-pause"></i> Pause';
+                if (isPaused) {
+                    clearInterval(simulationInterval);
+                    logMessage('Simulation paused.');
+                } else {
+                    simulationInterval = setInterval(stepForward, animationSpeed);
+                    logMessage('Simulation resumed.');
+                }
+            }
+
+            function stepForward() {
+                if (currentStep < simulationHistory.length - 1) {
+                    currentStep++;
+                    timelineScrubber.value = currentStep;
+                    visualizer.draw(simulationHistory[currentStep]);
+
+                    if (currentStep === simulationHistory.length - 1) {
+                        finishSimulation();
+                    }
+                }
+            }
+
+            function stepBackward() {
+                if (currentStep > 0) {
+                    currentStep--;
+                    timelineScrubber.value = currentStep;
+                    visualizer.draw(simulationHistory[currentStep]);
+                }
+            }
+
+            function finishSimulation() {
+                clearInterval(simulationInterval);
+                isPaused = true;
+                pauseBtn.innerHTML = '<i class="fas fa-play"></i> Play';
+                logMessage('Simulation finished.');
+                calculateAndDisplayStats();
+            }
+
+            function resetSimulation() {
+                clearInterval(simulationInterval);
+                processes = [];
+                processIdCounter = 1;
+                simulationHistory = [];
+                currentStep = 0;
+                isPaused = true;
+
+                updateProcessTable();
+                if (visualizer) visualizer.draw(null);
+
+                avgWaitingTimeEl.textContent = '0.00';
+                avgTurnaroundTimeEl.textContent = '0.00';
+                logTextArea.value = '';
+                timelineScrubber.value = 0;
+
+                setControlsState(false);
+                pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+            }
+
+            function calculateAndDisplayStats() {
+                const finalState = simulationHistory[simulationHistory.length - 1];
+                if (!finalState) return;
+
+                const finishedProcesses = finalState.processes.filter(p => p.completionTime !== -1);
+
+                let totalWT = 0,
+                    totalTT = 0;
+                finishedProcesses.forEach(p => {
+                    p.turnaroundTime = p.completionTime - p.arrivalTime;
+                    p.waitingTime = p.turnaroundTime - p.burstTime;
+                    totalWT += p.waitingTime;
+                    totalTT += p.turnaroundTime;
+                });
+
+                const avgWT = totalWT / finishedProcesses.length || 0;
+                const avgTT = totalTT / finishedProcesses.length || 0;
+
+                avgWaitingTimeEl.textContent = avgWT.toFixed(2);
+                avgTurnaroundTimeEl.textContent = avgTT.toFixed(2);
+
+                logMessage(`Avg Waiting Time: ${avgWT.toFixed(2)}`);
+                logMessage(`Avg Turnaround Time: ${avgTT.toFixed(2)}`);
+            }
+
+            // --- Export ---
+            function exportScreenshot() {
+                const combinedCanvas = document.createElement('canvas');
+                combinedCanvas.width = ganttCanvas.width;
+                combinedCanvas.height = ganttCanvas.height + mainCanvas.height;
+                const ctx = combinedCanvas.getContext('2d');
+
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, combinedCanvas.width, combinedCanvas.height);
+                ctx.drawImage(mainCanvas, 0, 0);
+                ctx.drawImage(ganttCanvas, 0, mainCanvas.height);
+
+                const link = document.createElement('a');
+                link.download = `cpu-scheduling-${algorithmSelect.value}.png`;
+                link.href = combinedCanvas.toDataURL();
+                link.click();
+                logMessage('Screenshot exported.');
+            }
+
+            function exportLogs() {
+                const finalProcesses = simulationHistory.length > 0 ? simulationHistory[simulationHistory.length - 1].processes : processes;
+                const logData = {
+                    algorithm: algorithmSelect.value,
+                    processes: finalProcesses,
+                    log: logTextArea.value.split('\n').filter(Boolean),
+                };
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(logData, null, 2));
+                const a = document.createElement('a');
+                a.setAttribute("href", dataStr);
+                a.setAttribute("download", "execution_logs.json");
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                logMessage('Logs exported to JSON.');
+            }
+        });
+    </script>
+</body>
+
+</html>
